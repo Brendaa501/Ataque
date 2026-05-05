@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SecureShop</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: linear-gradient(135deg, #772351, #312e81);
+  color: white;
+  text-align: center;
+  margin: 0;
+}
+
+/* Título */
+h1 {
+  margin-top: 20px;
+}
+
+/* Cards */
+.card {
+  background: #7713852c;
+  padding: 20px;
+  margin: 20px auto;
+  width: 320px;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.5);
+}
+
+/* Inputs */
+input {
+  padding: 10px;
+  margin: 8px;
+  width: 85%;
+  border-radius: 8px;
+  border: none;
+}
+
+/* Botões */
+button {
+  padding: 10px;
+  margin-top: 10px;
+  width: 90%;
+  border-radius: 8px;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Botões com cores diferentes */
+.btn-login { background: #0bbef5 }
+.btn-mfa { background: #0bbef5; }
+.btn-compra { background: #0bbef5; }
+
+/* ALERTAS */
+.alert {
+  margin: 20px auto;
+  width: 320px;
+  padding: 15px;
+  border-radius: 10px;
+  font-weight: bold;
+  display: none;
+}
+
+/* Tipos de alerta */
+.success { background: #16a34a; }
+.error { background: #dc2626; }
+.warning { background: #f59e0b; color: black; }
+
+/* JSON output */
+pre {
+  background: black;
+  padding: 10px;
+  border-radius: 8px;
+  width: 320px;
+  margin: auto;
+  overflow-x: auto;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1>Lojinha</h1>
+
+<!-- ALERTA VISUAL -->
+<div id="alert" class="alert"></div>
+
+<div class="card">
+  <h3>Login</h3>
+  <input id="user" placeholder="Usuário">
+  <input id="pass" placeholder="Senha">
+  <button class="btn-login" onclick="login()">Entrar</button>
+</div>
+
+<div class="card">
+  <h3>MFA</h3>
+  <input id="code" placeholder="Código MFA">
+  <button class="btn-mfa" onclick="mfa()">Validar</button>
+</div>
+
+<div class="card">
+  <h3>Compra</h3>
+  <input id="produto" placeholder="Produto">
+  <button class="btn-compra" onclick="comprar()">Comprar</button>
+</div>
+
+<pre id="output"></pre>
+
+<script>
+
+// 🔔 FUNÇÃO DE ALERTA VISUAL
+function showAlert(msg, type) {
+  const alertBox = document.getElementById("alert");
+
+  alertBox.style.display = "block";
+  alertBox.className = "alert " + type;
+  alertBox.innerText = msg;
+
+  setTimeout(() => {
+    alertBox.style.display = "none";
+  }, 3000);
+}
+
+// 🔑 LOGIN
+async function login() {
+  const res = await fetch('http://localhost:3001/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user: user.value,
+      password: pass.value
+    })
+  });
+
+  const data = await res.json();
+
+  if (res.status === 200) {
+    showAlert("Login correto! MFA necessário 🔐", "success");
+  } else if (res.status === 429) {
+    showAlert("⚠️ Muitas requisições! Possível ataque!", "warning");
+  } else {
+    showAlert("❌ Login inválido!", "error");
+  }
+
+  output.innerText = JSON.stringify(data, null, 2);
+}
+
+// 🔐 MFA
+async function mfa() {
+  const res = await fetch('http://localhost:3001/mfa', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user: user.value,
+      code: code.value
+    })
+  });
+
+  const data = await res.json();
+
+  if (res.status === 200) {
+    showAlert("Autenticado com sucesso! 🎉", "success");
+  } else {
+    showAlert("❌ Código MFA inválido!", "error");
+  }
+
+  output.innerText = JSON.stringify(data, null, 2);
+}
+
+// 🛒 COMPRA
+async function comprar() {
+  const res = await fetch('http://localhost:3001/comprar', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      data: { produto: produto.value }
+    })
+  });
+
+  const data = await res.json();
+
+  showAlert("Compra segura realizada 💰", "success");
+
+  output.innerText = JSON.stringify(data, null, 2);
+}
+
+</script>
+
+</body>
+</html>
